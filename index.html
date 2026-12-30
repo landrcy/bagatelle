@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BAGATELLE — 1819 Parisian Parlor Pin-Table</title>
+  <meta name="description" content="An 1819 Parisian rosewood, emerald baize & turned-brass tabletop Bagatelle physics game with billiard caroms, tuning-fork chimes, plumb-bob tilt, and heirloom fittings." />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top compact bar (especially vital on mobile, minimal on desktop) -->
+    <header class="top-bar" aria-label="Game controls and status">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">❖</span>
+        <span class="brand-title">BAGATELLE</span>
+        <span id="mode-badge" class="mode-badge">PARLOR MATCH</span>
+      </div>
+
+      <div class="hud-inline">
+        <div class="stat-pill">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">FRAME</span>
+          <span id="hud-frame" class="stat-value">1 / 3</span>
+        </div>
+        <div class="stat-pill accent-pill">
+          <span class="stat-label">CHIME</span>
+          <span id="hud-mult" class="stat-value">×1</span>
+        </div>
+      </div>
+
+      <div class="icon-actions">
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (P)" aria-label="Pause">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="5" x2="8" y2="19"/><line x1="16" y1="5" x2="16" y2="19"/></svg>
+        </button>
+        <button id="btn-restart" class="icon-btn" type="button" title="Restart (R)" aria-label="Restart">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Parlor Workspace -->
+    <main class="parlor-main">
+      <!-- Left Desk Panel (Desktop) -->
+      <aside class="side-panel left-panel" aria-label="Ball rack and table telemetry">
+        <section class="plaque-card">
+          <div class="plaque-header">
+            <span class="plaque-eyebrow">FRAME RACK</span>
+            <span id="balls-left-label" class="plaque-meta">7 LEFT</span>
+          </div>
+          <div id="ball-rack" class="ball-rack" aria-label="Remaining balls"></div>
+          <div id="current-ball-note" class="ball-note">Next: Ivory Ball (1× cup value)</div>
+        </section>
+
+        <section class="plaque-card">
+          <div class="plaque-header">
+            <span class="plaque-eyebrow">PLUMB-BOB TILT</span>
+            <span id="tilt-status" class="plaque-meta">STEADY</span>
+          </div>
+          <div class="tilt-meter-wrap">
+            <div class="tilt-track">
+              <div id="tilt-needle" class="tilt-needle"></div>
+              <span class="tilt-tick left"></span>
+              <span class="tilt-tick center"></span>
+              <span class="tilt-tick right"></span>
+            </div>
+            <div class="tilt-dots" id="nudge-dots" aria-label="Nudges remaining">
+              <span class="nudge-dot active"></span>
+              <span class="nudge-dot active"></span>
+            </div>
+          </div>
+          <p class="plaque-hint">Tap <strong>A / D</strong> or <strong>← / →</strong> to nudge the cabinet (2 safe nudges per ball).</p>
+        </section>
+
+        <section class="plaque-card">
+          <div class="plaque-header">
+            <span class="plaque-eyebrow">PARLOR RECORDS</span>
+            <span id="seed-label" class="plaque-meta">FREE</span>
+          </div>
+          <div class="record-row"><span>Match Best</span><strong id="best-match">0</strong></div>
+          <div class="record-row"><span>Daily Best</span><strong id="best-daily">0</strong></div>
+        </section>
+      </aside>
+
+      <!-- Center Bagatelle Cabinet Stage -->
+      <section class="board-stage" aria-label="Bagatelle playfield">
+        <div class="canvas-frame">
+          <canvas id="game-canvas" aria-label="1819 Parisian Bagatelle Pin-Table"></canvas>
+          <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+          <!-- Title Overlay -->
+          <div id="title-overlay" class="modal-overlay">
+            <div class="title-card">
+              <div class="title-ornament">PARIS · ANNO 1819</div>
+              <h1 class="title-heading">BAGATELLE</h1>
+              <p class="title-sub">Rosewood, emerald baize &amp; turned-brass parlor pin-table. Pull the brass plunger, ring the three tuning bells, and carom crimson &amp; brass boules into inlaid cups.</p>
+              <div class="title-buttons">
+                <button id="btn-play-match" class="primary-btn" type="button">PLAY 3-FRAME MATCH</button>
+                <div class="secondary-row">
+                  <button id="btn-play-daily" class="secondary-btn" type="button">DAILY TABLE</button>
+                  <button id="btn-play-free" class="secondary-btn" type="button">FREE PARLOR</button>
+                </div>
+              </div>
+              <div class="title-controls">
+                <span><strong>Pull / Space</strong> Launch</span>
+                <span><strong>← / →</strong> Nudge</span>
+                <span><strong>R</strong> Restart</span>
+                <span><strong>M</strong> Sound</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Between-Frame Brass Fitting Draft Overlay -->
+          <div id="draft-overlay" class="modal-overlay hidden">
+            <div class="draft-card">
+              <div class="title-ornament" id="draft-eyebrow">FRAME 1 COMPLETE</div>
+              <h2 class="draft-heading">SCREW A BRASS FITTING</h2>
+              <p id="draft-score-line" class="draft-sub">Frame Tally: 0 · Choose one heirloom fixture to bolt onto the baize.</p>
+              <div id="draft-choices" class="draft-choices"></div>
+            </div>
+          </div>
+
+          <!-- Pause Overlay -->
+          <div id="pause-overlay" class="modal-overlay hidden">
+            <div class="title-card compact-card">
+              <div class="title-ornament">PARLOR PAUSED</div>
+              <h2 class="draft-heading">TABLE RESTING</h2>
+              <div class="title-buttons">
+                <button id="btn-resume" class="primary-btn" type="button">RESUME PLAY</button>
+                <button id="btn-menu" class="secondary-btn" type="button">RETURN TO PARLOR</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Match Summary Overlay -->
+          <div id="gameover-overlay" class="modal-overlay hidden">
+            <div class="title-card">
+              <div id="end-eyebrow" class="title-ornament">MATCH CONCLUDED</div>
+              <h2 id="end-heading" class="draft-heading">FINAL TALLY</h2>
+              <div id="end-score-big" class="end-score-big">0</div>
+              <div id="end-breakdown" class="end-breakdown"></div>
+              <div class="title-buttons">
+                <button id="btn-play-again" class="primary-btn" type="button">PLAY AGAIN</button>
+                <button id="btn-end-menu" class="secondary-btn" type="button">MAIN PARLOR</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Desk Panel (Desktop) -->
+      <aside class="side-panel right-panel" aria-label="Active fittings and scoring guide">
+        <section class="plaque-card">
+          <div class="plaque-header">
+            <span class="plaque-eyebrow">INSTALLED FITTINGS</span>
+            <span id="fittings-count" class="plaque-meta">0 / 2</span>
+          </div>
+          <div id="fittings-list" class="fittings-list">
+            <div class="empty-fitting">Complete Frame 1 to bolt your first heirloom brass fitting onto the table.</div>
+          </div>
+        </section>
+
+        <section class="plaque-card">
+          <div class="plaque-header">
+            <span class="plaque-eyebrow">PARLOR RULES</span>
+          </div>
+          <ul class="rules-list">
+            <li><strong>Pull Plunger</strong> (drag or hold <kbd>Space</kbd>) to dial launch speed around the top mahogany dome.</li>
+            <li><strong>3 Chime Bells</strong> light the brass jewels for a <strong>×2 → ×4</strong> frame multiplier.</li>
+            <li><strong>Crimson Ball</strong> scores <strong>2×</strong> &amp; grants <strong>+35</strong> on every ivory carom.</li>
+            <li><strong>Brass Boule</strong> (final shot) is <strong>1.85× heavier</strong>—smash seated balls into richer cups!</li>
+          </ul>
+        </section>
+
+        <section class="plaque-card compact-actions">
+          <button id="btn-desk-nudge-l" class="desk-nudge-btn" type="button">← NUDGE LEFT</button>
+          <button id="btn-desk-nudge-r" class="desk-nudge-btn" type="button">NUDGE RIGHT →</button>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Mobile Touch Action Strip -->
+    <footer class="mobile-controls" aria-label="Mobile table controls">
+      <button id="btn-mob-left" class="mob-btn" type="button">← NUDGE</button>
+      <button id="btn-mob-launch" class="mob-btn mob-launch" type="button">HOLD PLUNGER</button>
+      <button id="btn-mob-right" class="mob-btn" type="button">NUDGE →</button>
+    </footer>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
